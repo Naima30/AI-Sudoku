@@ -5,9 +5,10 @@ class SudokuSolver:
     def __init__(self, board):
         self.board = copy.deepcopy(board)
 
-    # --------------------------
-    # Check if placing num is valid
-    # --------------------------
+    # -------------------------
+    # Check whether a number can
+    # be placed in a cell
+    # -------------------------
     def is_valid(self, row, col, num):
 
         # Row
@@ -20,7 +21,7 @@ class SudokuSolver:
             if self.board[i][col] == num:
                 return False
 
-        # 3×3 Box
+        # 3x3 Box
         start_row = (row // 3) * 3
         start_col = (col // 3) * 3
 
@@ -31,9 +32,10 @@ class SudokuSolver:
 
         return True
 
-    # --------------------------
+
+    # -------------------------
     # Domain of a variable
-    # --------------------------
+    # -------------------------
     def get_domain(self, row, col):
 
         domain = []
@@ -44,9 +46,10 @@ class SudokuSolver:
 
         return domain
 
-    # --------------------------
+
+    # -------------------------
     # MRV Heuristic
-    # --------------------------
+    # -------------------------
     def find_unassigned(self):
 
         best = None
@@ -59,25 +62,33 @@ class SudokuSolver:
 
                     domain = self.get_domain(i, j)
 
+                    if len(domain) == 0:
+                        return (i, j)
+
                     if len(domain) < smallest:
+
                         smallest = len(domain)
                         best = (i, j)
 
         return best
 
-    # --------------------------
+
+    # -------------------------
     # Backtracking Search
-    # --------------------------
+    # -------------------------
     def solve(self):
 
-        position = self.find_unassigned()
+        location = self.find_unassigned()
 
-        if position is None:
+        if location is None:
             return True
 
-        row, col = position
+        row, col = location
 
         domain = self.get_domain(row, col)
+
+        if len(domain) == 0:
+            return False
 
         for value in domain:
 
@@ -90,20 +101,28 @@ class SudokuSolver:
 
         return False
 
-    # --------------------------
-    # Hint
-    # --------------------------
+
+    # -------------------------
+    # Hint Generator
+    # -------------------------
     def get_hint(self):
 
         original = copy.deepcopy(self.board)
 
-        if not self.solve():
+        temp_solver = SudokuSolver(copy.deepcopy(self.board))
+
+        if not temp_solver.solve():
             return None
 
         for i in range(9):
             for j in range(9):
 
                 if original[i][j] == 0:
-                    return (i, j, self.board[i][j])
+
+                    return (
+                        i,
+                        j,
+                        temp_solver.board[i][j]
+                    )
 
         return None

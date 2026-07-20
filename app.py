@@ -1,12 +1,13 @@
 from flask import Flask, render_template, request, jsonify
 from solver import SudokuSolver
 from puzzles import PUZZLES
-import copy
 import random
+import copy
 
 app = Flask(__name__)
 
-current_board = []
+current_solution = None
+
 
 @app.route("/")
 def home():
@@ -16,26 +17,33 @@ def home():
 @app.route("/new_game", methods=["POST"])
 def new_game():
 
-    difficulty = request.json.get("difficulty", "easy")
+    global current_solution
 
-    board = copy.deepcopy(random.choice(PUZZLES[difficulty]))
+    data = request.get_json()
 
-    global current_board
-    current_board = copy.deepcopy(board)
+    difficulty = data.get("difficulty", "easy")
 
-    return jsonify(board)
+    puzzle = copy.deepcopy(random.choice(PUZZLES[difficulty]))
+
+    solver = SudokuSolver(copy.deepcopy(puzzle))
+    solver.solve()
+
+    current_solution = copy.deepcopy(solver.board)
+
+    return jsonify(puzzle)
 
 
 @app.route("/solve", methods=["POST"])
 def solve():
 
-    board = request.json["board"]
+    data = request.get_json()
+
+    board = data["board"]
 
     solver = SudokuSolver(board)
 
-    solved = solver.solve()
+    if solver.solve():
 
-    if solved:
         return jsonify({
             "success": True,
             "board": solver.board
@@ -49,58 +57,72 @@ def solve():
 @app.route("/hint", methods=["POST"])
 def hint():
 
-    board = request.json["board"]
+    data = request.get_json()
+
+    board = data["board"]
 
     solver = SudokuSolver(board)
 
     hint = solver.get_hint()
 
-    if hint:
-
-        r, c, value = hint
+    if hint is None:
 
         return jsonify({
-            "success": True,
-            "row": r,
-            "col": c,
-            "value": value
+            "success": False
         })
 
+    row, col, value = hint
+
     return jsonify({
-        "success": False
+
+        "success": True,
+        "row": row,
+        "col": col,
+        "value": value
+
     })
 
 
 @app.route("/check", methods=["POST"])
 def check():
 
-    board = request.json["board"]
+    global current_solution
 
-    solver = SudokuSolver(copy.deepcopy(board))
-
-    solved = solver.solve()
-
-    if not solved:
-        return jsonify({"correct": False})
-
-    solution = solver.board
+    board = request.get_json()["board"]
 
     mistakes = []
+
+    complete = True
 
     for i in range(9):
         for j in range(9):
 
-            if board[i][j] != 0 and board[i][j] != solution[i][j]:
+            if board[i][j] == 0:
+                complete = False
 
-                mistakes.append({
-                    "row": i,
-                    "col": j
-                })
+            if current_solution and board[i][j] != 0:
+
+                if board[i][j] != current_solution[i][j]:
+
+                    mistakes.append({
+
+                        "row": i,
+                        "col": j
+
+                    })
+
+    if len(mistakes) == 0 and complete:
+
+        return jsonify({
+
+            "correct": True,
+            "mistakes": []
+
+        })
 
     return jsonify({
 
-        "correct": len(mistakes) == 0,
-
+        "correct": False,
         "mistakes": mistakes
 
     })

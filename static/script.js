@@ -1,128 +1,108 @@
-let originalBoard=[];
+let originalBoard = [];
+let timer = 0;
+let interval = null;
+let mistakes = 0;
 
-let timer=0;
-
-let interval;
-
-let mistakes=0;
-
-window.onload=()=>{
-
+window.onload = function () {
     newGame();
-
 };
 
-function startTimer(){
-
+function startTimer() {
     clearInterval(interval);
+    timer = 0;
 
-    timer=0;
-
-    interval=setInterval(()=>{
-
+    interval = setInterval(() => {
         timer++;
 
-        let m=Math.floor(timer/60);
+        const min = String(Math.floor(timer / 60)).padStart(2, "0");
+        const sec = String(timer % 60).padStart(2, "0");
 
-        let s=timer%60;
-
-        document.getElementById("time").innerHTML=
-
-        String(m).padStart(2,'0')+":"+
-
-        String(s).padStart(2,'0');
-
-    },1000);
-
+        document.getElementById("time").innerText = `${min}:${sec}`;
+    }, 1000);
 }
 
-async function newGame(){
+async function newGame() {
 
-    let difficulty=document.getElementById("difficulty").value;
+    const difficulty = document.getElementById("difficulty").value;
 
-    let response=await fetch("/new_game",{
-
-        method:"POST",
-
-        headers:{
-
-            "Content-Type":"application/json"
-
+    const response = await fetch("/new_game", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
         },
-
-        body:JSON.stringify({
-
-            difficulty:difficulty
-
+        body: JSON.stringify({
+            difficulty: difficulty
         })
-
     });
 
-    let board=await response.json();
+    const board = await response.json();
 
-    originalBoard=JSON.parse(JSON.stringify(board));
+    originalBoard = JSON.parse(JSON.stringify(board));
 
-    mistakes=0;
-
-    document.getElementById("mistakes").innerHTML=mistakes;
+    mistakes = 0;
+    document.getElementById("mistakes").innerText = "0";
+    document.getElementById("message").innerHTML = "";
 
     drawBoard(board);
 
     startTimer();
-
 }
 
-function drawBoard(board){
+function drawBoard(board) {
 
-    let grid=document.getElementById("board");
+    const grid = document.getElementById("board");
 
-    grid.innerHTML="";
+    grid.innerHTML = "";
 
-    for(let i=0;i<9;i++){
+    for (let i = 0; i < 9; i++) {
 
-        for(let j=0;j<9;j++){
+        for (let j = 0; j < 9; j++) {
 
-            let input=document.createElement("input");
+            const input = document.createElement("input");
 
-            input.className="cell";
+            input.className = "cell";
 
-            input.maxLength=1;
+            input.maxLength = 1;
 
-            if(board[i][j]!=0){
+            if (board[i][j] !== 0) {
 
-                input.value=board[i][j];
-
-                input.readOnly=true;
-
+                input.value = board[i][j];
+                input.readOnly = true;
                 input.classList.add("fixed");
+
+            } else {
+
+                input.addEventListener("input", function () {
+
+                    this.value = this.value.replace(/[^1-9]/g, "");
+
+                });
 
             }
 
             grid.appendChild(input);
-
         }
-
     }
-
 }
-function getBoard(){
 
-    let cells=document.querySelectorAll(".cell");
+function getBoard() {
 
-    let board=[];
+    const cells = document.querySelectorAll(".cell");
 
-    let index=0;
+    const board = [];
 
-    for(let i=0;i<9;i++){
+    let index = 0;
 
-        let row=[];
+    for (let i = 0; i < 9; i++) {
 
-        for(let j=0;j<9;j++){
+        const row = [];
 
-            let value=parseInt(cells[index].value);
+        for (let j = 0; j < 9; j++) {
 
-            if(isNaN(value))
-                value=0;
+            let value = parseInt(cells[index].value);
+
+            if (isNaN(value))
+                value = 0;
 
             row.push(value);
 
@@ -130,174 +110,168 @@ function getBoard(){
         }
 
         board.push(row);
-
     }
 
     return board;
-
 }
 
-// ----------------------------
-// Solve Puzzle
-// ----------------------------
+async function solveBoard() {
 
-async function solveBoard(){
+    document.getElementById("message").innerHTML = "🤖 AI is solving...";
 
-    document.getElementById("message").innerHTML="🤖 AI Solving...";
+    const response = await fetch("/solve", {
 
-    let response=await fetch("/solve",{
+        method: "POST",
 
-        method:"POST",
-
-        headers:{
-            "Content-Type":"application/json"
+        headers: {
+            "Content-Type": "application/json"
         },
 
-        body:JSON.stringify({
-            board:getBoard()
+        body: JSON.stringify({
+            board: getBoard()
         })
 
     });
 
-    let result=await response.json();
+    const result = await response.json();
 
-    if(result.success){
+    if (result.success) {
 
         drawBoard(result.board);
 
         clearInterval(interval);
 
-        document.getElementById("message").innerHTML="🎉 Puzzle Solved!";
+        document.getElementById("message").innerHTML =
+            "🎉 Puzzle Solved!";
 
-    }
-    else{
+    } else {
 
-        document.getElementById("message").innerHTML="❌ No Solution";
+        document.getElementById("message").innerHTML =
+            "❌ No Solution Found";
 
     }
 
 }
 
-// ----------------------------
-// Hint
-// ----------------------------
+async function getHint() {
 
-async function getHint(){
+    const response = await fetch("/hint", {
 
-    let response=await fetch("/hint",{
+        method: "POST",
 
-        method:"POST",
-
-        headers:{
-            "Content-Type":"application/json"
+        headers: {
+            "Content-Type": "application/json"
         },
 
-        body:JSON.stringify({
-
-            board:getBoard()
-
+        body: JSON.stringify({
+            board: getBoard()
         })
 
     });
 
-    let result=await response.json();
+    const result = await response.json();
 
-    if(result.success){
+    if (!result.success) {
 
-        let cells=document.querySelectorAll(".cell");
+        alert("No hint available.");
 
-        let index=result.row*9+result.col;
-
-        cells[index].value=result.value;
-
-        cells[index].style.background="#bbf7d0";
-
+        return;
     }
 
+    const cells = document.querySelectorAll(".cell");
+
+    const index = result.row * 9 + result.col;
+
+    cells[index].value = result.value;
+
+    cells[index].style.background = "#d1fae5";
 }
 
-// ----------------------------
-// Reset
-// ----------------------------
-
-function resetBoard(){
+function resetBoard() {
 
     drawBoard(originalBoard);
 
-    mistakes=0;
+    mistakes = 0;
 
-    document.getElementById("mistakes").innerHTML=mistakes;
+    document.getElementById("mistakes").innerText = "0";
 
-    document.getElementById("message").innerHTML="";
+    document.getElementById("message").innerHTML = "";
 
     startTimer();
-
 }
 
-// ----------------------------
-// Check
-// ----------------------------
+async function checkBoard() {
 
-async function checkBoard(){
+    const response = await fetch("/check", {
 
-    let response=await fetch("/check",{
+        method: "POST",
 
-        method:"POST",
-
-        headers:{
-            "Content-Type":"application/json"
+        headers: {
+            "Content-Type": "application/json"
         },
 
-        body:JSON.stringify({
-
-            board:getBoard()
-
+        body: JSON.stringify({
+            board: getBoard()
         })
 
     });
 
-    let result=await response.json();
+    const result = await response.json();
 
-    let cells=document.querySelectorAll(".cell");
+    const cells = document.querySelectorAll(".cell");
 
-    cells.forEach(cell=>{
+    cells.forEach(cell => {
 
-        if(!cell.classList.contains("fixed"))
-            cell.style.background="white";
+        if (!cell.classList.contains("fixed")) {
+
+            cell.style.background = "white";
+
+        }
 
     });
 
-    if(result.correct){
+    if (result.correct) {
 
         clearInterval(interval);
 
-        document.getElementById("message").innerHTML="🏆 Congratulations!";
+        document.getElementById("message").innerHTML =
+            "🏆 Congratulations!";
 
-        document.getElementById("message").style.color="green";
+        document.getElementById("message").style.color = "green";
 
         return;
-
     }
 
-    result.mistakes.forEach(item=>{
+    if (result.mistakes.length > 0) {
 
-        let index=item.row*9+item.col;
+        result.mistakes.forEach(item => {
 
-        cells[index].style.background="#fecaca";
+            const index = item.row * 9 + item.col;
 
-    });
+            cells[index].style.background = "#fecaca";
 
-    mistakes++;
+        });
 
-    document.getElementById("mistakes").innerHTML=mistakes;
+        mistakes++;
 
-    if(mistakes>=3){
+        document.getElementById("mistakes").innerText = mistakes;
 
-        clearInterval(interval);
+        if (mistakes >= 3) {
 
-        document.getElementById("message").innerHTML="💀 Game Over";
+            clearInterval(interval);
 
-        alert("You made 3 mistakes!");
+            alert("Game Over! You made 3 mistakes.");
+
+            document.getElementById("message").innerHTML =
+                "💀 Game Over";
+
+            return;
+        }
+
+    } else {
+
+        document.getElementById("message").innerHTML =
+            "Keep going!";
 
     }
 
