@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Sudoku Solver</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="container">
+
+    <h1>🧩 AI Sudoku Solver</h1>
+    <p class="subtitle">Constraint Satisfaction Problem (CSP)</p>
+
+    <div class="top-bar">
+
+        <div class="difficulty">
+
+            <label>Difficulty</label>
+
+            <select id="difficulty">
+
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="hard">Hard</option>
+
+            </select>
+
+        </div>
+
+        <div class="timer">
+
+            ⏱ <span id="time">00:00</span>
+
+        </div>
+
+        <div class="mistakes">
+
+            ❌ Mistakes :
+            <span id="mistakes">0</span>/3
+
+        </div>
+
+    </div>
+
+
+    <div id="board"></div>
+
+
+    <div class="buttons">
+
+        <button onclick="newGame()">🎮 New Game</button>
+
+        <button onclick="checkBoard()">✅ Check</button>
+
+        <button onclick="getHint()">💡 Hint</button>
+
+        <button onclick="solveBoard()">🤖 Solve</button>
+
+        <button onclick="resetBoard()">🔄 Reset</button>
+
+    </div>
+
+
+    <div id="message"></div>
+
+</div>
+
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+</html>
